@@ -3,12 +3,6 @@ import {
   Layers, 
   Calendar, 
   CheckCircle2, 
-  Building2, 
-  Users, 
-  GraduationCap, 
-  Tv, 
-  Heart, 
-  Trophy, 
   MapPin, 
   BarChart3, 
   ArrowRight 
@@ -17,9 +11,16 @@ import {
 interface LandingPageProps {
   onNavigateToLogin: () => void;
   onNavigateToSignup: () => void;
+  onNavigateToCategory: (category: string) => void;
+  onNavigateToCreateEvent: () => void;
 }
 
-export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: LandingPageProps) {
+export default function LandingPage({
+  onNavigateToLogin,
+  onNavigateToSignup,
+  onNavigateToCategory,
+  onNavigateToCreateEvent,
+}: LandingPageProps) {
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#1A2B27] font-sans antialiased selection:bg-[#FF7A00] selection:text-white">
 
@@ -51,7 +52,7 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
                 <ArrowRight size={18} className="transform transition-transform group-hover:translate-x-1" />
               </a>
               <button 
-                onClick={onNavigateToSignup}
+                onClick={onNavigateToCreateEvent}
                 className="border-2 border-white/30 hover:border-white text-white hover:bg-white/10 font-bold px-8 py-4 rounded-xl flex items-center justify-center transition-all duration-200"
               >
                 Create an Event
@@ -150,55 +151,102 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
       </section>
 
       {/* BENTO GRID EXPLORE SECTION */}
-      <section id="explore" className="py-24 bg-white">
+      <section id="explore" className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-16">
-            <span className="text-sm font-bold text-[#0D5C4D] tracking-wider uppercase mb-2 block">Versatile Engine</span>
-            <h2 className="text-3xl md:text-4xl font-black text-[#1A2B27] tracking-tight">
-              Built for Every Type of Experience
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 grid-rows-none md:grid-rows-2 gap-6 auto-rows-[240px]">
-            <div className="md:col-span-2 relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&q=80&w=800" alt="Business Summit" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-                <div className="flex items-center gap-2 text-white/90 mb-1"><Building2 size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Business</span></div>
-                <h3 className="text-xl font-bold text-white">Corporate Summits & Expos</h3>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="rounded-[1.75rem] bg-[#F8F9FA] p-6 md:col-span-1">
+              <div>
+                <span className="text-sm font-bold text-[#0D5C4D] tracking-wider uppercase mb-3 block">Industry ready</span>
+                <h2 className="max-w-md text-3xl font-black tracking-tight text-[#1A2B27] md:text-4xl">
+                  Built for every crowd, format, and moment
+                </h2>
+                <p className="mt-6 max-w-sm text-base leading-relaxed text-[#4C5B57]">
+                  From intimate workshops to large public experiences, the platform adapts to the way different teams plan, promote, and manage events.
+                </p>
               </div>
             </div>
-            <div className="md:row-span-2 relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&q=80&w=800" alt="County Councils" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-                <div className="flex items-center gap-2 text-white/90 mb-1"><Users size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Councils</span></div>
-                <h3 className="text-xl font-bold text-white">County Forums & Public Assemblies</h3>
+            <div className="md:col-span-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="flex flex-col gap-y-6 md:mt-0">
+                  <button type="button" onClick={() => onNavigateToCategory('business')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&q=80&w=800" alt="Business Summit" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Business &rarr;</h3>
+                    </div>
+                  </button>
+                  <button type="button" onClick={() => onNavigateToCategory('public-sector')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&q=80&w=800" alt="County Councils" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Public sector &rarr;</h3>
+                    </div>
+                  </button>
+                  <button type="button" onClick={() => onNavigateToCategory('sports')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=600" alt="Sporting Event" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Sports &rarr;</h3>
+                    </div>
+                  </button>
+                </div>
+                <div className="flex flex-col gap-y-6 md:mt-8">
+                  <button type="button" onClick={() => onNavigateToCategory('academic')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=600" alt="Academic" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Academic &rarr;</h3>
+                    </div>
+                  </button>
+                  <button type="button" onClick={() => onNavigateToCategory('culture')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&q=80&w=600" alt="Cultural Gala" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Culture &rarr;</h3>
+                    </div>
+                  </button>
+                  <button type="button" onClick={() => onNavigateToCategory('faith-events')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&q=80&w=700" alt="Faith Gathering" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Faith events &rarr;</h3>
+                    </div>
+                  </button>
+                </div>
+                <div className="flex flex-col gap-y-6 md:mt-4">
+                  <button type="button" onClick={() => onNavigateToCategory('nonprofit')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=700" alt="Nonprofit Event" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Nonprofit &rarr;</h3>
+                    </div>
+                  </button>
+                  <button type="button" onClick={() => onNavigateToCategory('technology')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&q=80&w=700" alt="Tech Meetup" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Technology &rarr;</h3>
+                    </div>
+                  </button>
+                  <button type="button" onClick={() => onNavigateToCategory('entertainment')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                    <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=800" alt="Entertainment" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                      <h3 className="text-xl font-semibold text-white">Entertainment &rarr;</h3>
+                    </div>
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className="relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=600" alt="Academic" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-                <div className="flex items-center gap-2 text-white/90 mb-1"><GraduationCap size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Academic</span></div>
-                <h3 className="text-lg font-bold text-white">Workshops & Bootcamps</h3>
-              </div>
-            </div>
-            <div className="md:col-span-2 relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=800" alt="Entertainment" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-                <div className="flex items-center gap-2 text-white/90 mb-1"><Tv size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Entertainment</span></div>
-                <h3 className="text-xl font-bold text-white">Music Festivals & Concerts</h3>
-              </div>
-            </div>
-            <div className="relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&q=80&w=600" alt="Cultural Gala" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-                <div className="flex items-center gap-2 text-white/90 mb-1"><Heart size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Charity & Culture</span></div>
-                <h3 className="text-lg font-bold text-white">Community Foundations</h3>
-              </div>
-            </div>
-            <div className="relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=600" alt="Sporting Event" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-                <div className="flex items-center gap-2 text-white/90 mb-1"><Trophy size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Sporting Club</span></div>
-                <h3 className="text-lg font-bold text-white">Tournaments & Matches</h3>
+              <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+                <button type="button" onClick={() => onNavigateToCategory('fashion')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                  <img src="https://images.unsplash.com/photo-1511576661531-b34d7da5d0bb?auto=format&fit=crop&q=80&w=700" alt="Fashion Showcase" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                    <h3 className="text-xl font-semibold text-white">Fashion &rarr;</h3>
+                  </div>
+                </button>
+                <button type="button" onClick={() => onNavigateToCategory('food-festivals')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                  <img src="https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&q=80&w=700" alt="Food Festival" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                    <h3 className="text-xl font-semibold text-white">Food festivals &rarr;</h3>
+                  </div>
+                </button>
+                <button type="button" onClick={() => onNavigateToCategory('others')} className="relative min-h-[190px] w-full overflow-hidden rounded-[1.75rem] shadow-sm group text-left">
+                  <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=700" alt="Other Events" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-6 flex items-end">
+                    <h3 className="text-xl font-semibold text-white">Others &rarr;</h3>
+                  </div>
+                </button>
               </div>
             </div>
           </div>

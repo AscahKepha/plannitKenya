@@ -1,21 +1,46 @@
 import React, { useEffect, useState } from 'react';
 import './App.css';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
 import AuthPages from './components/AuthPages';
+import EventCategoryPage from './components/EventCategoryPage';
+import EventDetailsPage from './components/EventDetailsPage';
+import CreateEventWizard from './components/CreateEventWizard';
 
 type CurrentView = 'home' | 'login' | 'signup';
 type NavSection = 'explore' | 'how-it-works' | 'why-choose-us';
 
 function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [view, setView] = useState<CurrentView>('home');
   const [pendingScroll, setPendingScroll] = useState<NavSection | null>(null);
 
-  const handleLogin = () => setView('login');
-  const handleSignup = () => setView('signup');
-  const handleBackToHome = () => setView('home');
+  const handleLogin = () => {
+    setView('login');
+    navigate('/');
+  };
+  const handleSignup = () => {
+    setView('signup');
+    navigate('/');
+  };
+  const handleGoToCreateEvent = () => {
+    navigate('/create-event');
+  };
+  const handleBackToHome = () => {
+    setView('home');
+    navigate('/');
+  };
 
   const handleNavigateToSection = (section: NavSection) => {
+    if (location.pathname !== '/') {
+      setPendingScroll(section);
+      setView('home');
+      navigate('/');
+      return;
+    }
+
     if (view === 'home') {
       document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' });
       return;
@@ -24,15 +49,23 @@ function App() {
     setView('home');
   };
 
+  const handleNavigateToCategory = (category: string) => {
+    navigate(`/explore/${category}`);
+  };
+
+  const handleBookEvent = (_eventId: string) => {
+    navigate(`/event/${_eventId}`);
+  };
+
   useEffect(() => {
-    if (view !== 'home' || !pendingScroll) return;
+    if (location.pathname !== '/' || view !== 'home' || !pendingScroll) return;
 
     const section = pendingScroll;
     setPendingScroll(null);
     requestAnimationFrame(() => {
       document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' });
     });
-  }, [view, pendingScroll]);
+  }, [location.pathname, view, pendingScroll]);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex flex-col">
@@ -41,25 +74,44 @@ function App() {
         onNavigateToSignup={handleSignup}
         onNavigateToHome={handleBackToHome}
         onNavigateToSection={handleNavigateToSection}
-        variant={view === 'home' ? 'hero' : view === 'signup' ? 'dark' : 'solid'}
+        variant={location.pathname === '/' && view === 'home' ? 'hero' : view === 'signup' ? 'dark' : 'solid'}
       />
 
-      {/* 2. Main Content Frame: Swaps dynamically based on view state */}
       <main className="flex-1">
-        {view === 'home' && (
-          <LandingPage 
-            onNavigateToLogin={handleLogin} 
-            onNavigateToSignup={handleSignup} 
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                {view === 'home' && (
+                  <LandingPage
+                    onNavigateToLogin={handleLogin}
+                    onNavigateToSignup={handleSignup}
+                    onNavigateToCategory={handleNavigateToCategory}
+                    onNavigateToCreateEvent={handleGoToCreateEvent}
+                  />
+                )}
+
+                {view === 'login' && (
+                  <AuthPages initialMode="login" onBackToHome={handleBackToHome} />
+                )}
+
+                {view === 'signup' && (
+                  <AuthPages initialMode="signup" onBackToHome={handleBackToHome} />
+                )}
+              </>
+            }
           />
-        )}
-
-        {view === 'login' && (
-          <AuthPages initialMode="login" onBackToHome={handleBackToHome} />
-        )}
-
-        {view === 'signup' && (
-          <AuthPages initialMode="signup" onBackToHome={handleBackToHome} />
-        )}
+          <Route
+            path="/explore/:category"
+            element={<EventCategoryPage onBookNow={handleBookEvent} />}
+          />
+          <Route
+            path="/event/:eventId"
+            element={<EventDetailsPage />}
+          />
+          <Route path="/create-event" element={<CreateEventWizard />} />
+        </Routes>
       </main>
     </div>
   );
