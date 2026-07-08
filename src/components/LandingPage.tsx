@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { events } from '../data/events';
 import { 
   Layers, 
   Calendar, 
@@ -15,12 +17,51 @@ interface LandingPageProps {
   onNavigateToCreateEvent: () => void;
 }
 
+function getCategoryPrice(category: string): number {
+  const priceMap: Record<string, number> = {
+    business: 5500,
+    'public-sector': 3000,
+    sports: 2500,
+    academic: 2800,
+    culture: 2300,
+    'faith-events': 1800,
+    nonprofit: 2000,
+    technology: 4000,
+    entertainment: 4500,
+    fashion: 3800,
+    'food-festivals': 3200,
+    others: 2600,
+  };
+  return priceMap[category] ?? 2500;
+}
+
 export default function LandingPage({
   onNavigateToLogin,
   onNavigateToSignup,
   onNavigateToCategory,
   onNavigateToCreateEvent,
 }: LandingPageProps) {
+  const navigate = useNavigate();
+
+  const teaserEvents = useMemo(() => {
+    return [...events]
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(0, 5);
+  }, []);
+
+  const formatEventDate = (date: string) => {
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return 'Date TBA';
+    return parsed.toLocaleString('en-KE', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#1A2B27] font-sans antialiased selection:bg-[#FF7A00] selection:text-white">
 
@@ -249,6 +290,60 @@ export default function LandingPage({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* UPCOMING EVENTS TEASER */}
+      <section className="border-t border-slate-200 bg-[#F8F9FA] py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-[0.25em] text-[#FF7A00]">
+                Upcoming moments
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-tight text-[#1A2B27] sm:text-4xl">
+                Moments Happening Next
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/explore')}
+              className="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-[#1A2B27] transition-all hover:border-[#FF7A00] hover:text-[#FF7A00]"
+            >
+              Explore More Events →
+            </button>
+          </div>
+
+          <div className="flex gap-4 overflow-x-auto pb-2">
+            {teaserEvents.map((event) => (
+              <article
+                key={event.id}
+                className="min-w-[280px] max-w-[280px] overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+              >
+                <img src={event.image} alt={event.title} className="h-40 w-full object-cover" />
+                <div className="space-y-3 p-4">
+                  <div className="inline-flex rounded-full bg-[#0D5C4D]/10 px-3 py-1 text-xs font-semibold text-[#0D5C4D]">
+                    {formatEventDate(event.date)}
+                  </div>
+                  <h3 className="text-lg font-black tracking-tight text-[#1A2B27]">{event.title}</h3>
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <MapPin size={14} className="text-[#FF7A00]" />
+                    <span>{event.county || 'Nairobi'}</span>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-sm font-semibold text-[#0D5C4D]">KES {getCategoryPrice(event.category).toLocaleString()}</span>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/event/${event.id}`)}
+                      className="rounded-full bg-[#FF7A00] px-3 py-1.5 text-sm font-semibold text-white transition-all hover:bg-[#E06B00]"
+                    >
+                      View
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>

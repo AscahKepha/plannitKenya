@@ -5,6 +5,7 @@ export interface EventItem {
   image: string;
   description: string;
   date: string;
+  county: string;
 }
 
 export const events: EventItem[] = [
@@ -15,6 +16,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1758519289200-384c7ef2d163?auto=format&fit=crop&q=80&w=1200',
     description: 'A high-level forum for founders, operators, and investors shaping East Africa.',
     date: '2026-10-10T09:00:00+03:00',
+    county: 'Nairobi',
   },
   {
     id: 'ev-business-002',
@@ -23,6 +25,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=1200',
     description: 'Discover practical strategies for scaling small and medium enterprises.',
     date: '2026-09-05T08:30:00+03:00',
+    county: 'Mombasa',
   },
   {
     id: 'ev-academic-001',
@@ -31,6 +34,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1665586510498-4d2e5d29e2f4?auto=format&fit=crop&q=80&w=1200',
     description: 'Hands-on sessions for students building impactful ideas and startups.',
     date: '2026-08-15T10:00:00+03:00',
+    county: 'Nakuru',
   },
   {
     id: 'ev-academic-002',
@@ -39,6 +43,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=1200',
     description: 'Modern teaching frameworks for science, technology, and mathematics.',
     date: '2026-11-02T09:30:00+03:00',
+    county: 'Kisumu',
   },
   {
     id: 'ev-entertainment-001',
@@ -47,6 +52,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=1200',
     description: 'An open-air celebration of music, culture, and creative performances.',
     date: '2026-09-20T16:00:00+03:00',
+    county: 'Nairobi',
   },
   {
     id: 'ev-sports-001',
@@ -55,6 +61,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1686947079063-f1e7a7dfc6a9?auto=format&fit=crop&q=80&w=1200',
     description: 'Top clubs compete for seasonal titles in a packed arena experience.',
     date: '2026-08-30T14:00:00+03:00',
+    county: 'Nakuru',
   },
   {
     id: 'ev-technology-001',
@@ -63,6 +70,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&q=80&w=1200',
     description: 'Product engineers and designers share practical lessons from production systems.',
     date: '2026-07-25T18:00:00+03:00',
+    county: 'Nairobi',
   },
   {
     id: 'ev-culture-001',
@@ -71,6 +79,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1566417898929-52af8d8cdab7?auto=format&fit=crop&q=80&w=1200',
     description: 'Celebrate local heritage through visual arts, dance, and storytelling.',
     date: '2026-12-05T11:00:00+03:00',
+    county: 'Kisii',
   },
   {
     id: 'ev-nonprofit-001',
@@ -79,6 +88,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=1200',
     description: 'A mission-driven event supporting grassroots social impact projects.',
     date: '2026-08-02T15:30:00+03:00',
+    county: 'Eldoret',
   },
   {
     id: 'ev-faith-events-001',
@@ -87,6 +97,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&q=80&w=1200',
     description: 'A reflective gathering with inspirational talks and community sessions.',
     date: '2026-09-12T09:00:00+03:00',
+    county: 'Nairobi',
   },
   {
     id: 'ev-food-festivals-001',
@@ -95,6 +106,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&q=80&w=1200',
     description: 'Taste curated menus, street cuisine, and chef-led culinary demos.',
     date: '2026-10-01T12:00:00+03:00',
+    county: 'Kiambu',
   },
   {
     id: 'ev-fashion-001',
@@ -103,6 +115,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1511576661531-b34d7da5d0bb?auto=format&fit=crop&q=80&w=1200',
     description: 'A runway experience featuring emerging designers and bold collections.',
     date: '2026-11-14T17:00:00+03:00',
+    county: 'Nairobi',
   },
   {
     id: 'ev-public-sector-001',
@@ -111,6 +124,7 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&q=80&w=1200',
     description: 'Collaborative sessions on governance innovation and service delivery.',
     date: '2026-09-28T08:00:00+03:00',
+    county: 'Nairobi',
   },
   {
     id: 'ev-others-001',
@@ -119,5 +133,6 @@ export const events: EventItem[] = [
     image: 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&q=80&w=1200',
     description: 'A mixed-format showcase for creators, communities, and local brands.',
     date: '2026-08-22T13:00:00+03:00',
+    county: 'Kisumu',
   },
 ];

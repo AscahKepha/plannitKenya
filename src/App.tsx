@@ -7,6 +7,7 @@ import AuthPages from './components/AuthPages';
 import EventCategoryPage from './components/EventCategoryPage';
 import EventDetailsPage from './components/EventDetailsPage';
 import CreateEventWizard from './components/CreateEventWizard';
+import ExplorerPage from './components/ExplorerPage';
 
 type CurrentView = 'home' | 'login' | 'signup';
 type NavSection = 'explore' | 'how-it-works' | 'why-choose-us';
@@ -101,6 +102,10 @@ function App() {
                 )}
               </>
             }
+          />
+          <Route
+            path="/explore"
+            element={<ExplorerPage onBookNow={handleBookEvent} />}
           />
           <Route
             path="/explore/:category"
