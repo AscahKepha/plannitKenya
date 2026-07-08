@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import OrganizerProgressDashboard from './OrganizerProgressDashboard';
 
 type IndustryCategory =
   | 'Business'
@@ -46,6 +47,18 @@ const INDUSTRY_CATEGORIES: IndustryCategory[] = [
   'Faith Events',
 ];
 
+const createInitialEventData = (): CreateEventData => ({
+  industryCategory: '',
+  eventTitle: '',
+  eventDescription: '',
+  isFreeEvent: false,
+  ticketPriceKES: 0,
+  ticketCapacity: 100,
+  dateTimeLocal: '',
+  venueLocation: '',
+  imageUrl: '',
+});
+
 function formatKES(amount: number): string {
   return amount.toLocaleString('en-KE');
 }
@@ -73,22 +86,22 @@ function isValidHttpUrl(value: string): boolean {
   }
 }
 
+function isValidImageSource(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('blob:')) return true;
+  return isValidHttpUrl(trimmed);
+}
+
 export default function CreateEventWizard() {
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [errors, setErrors] = useState<CreateEventErrors>({});
   const [thumbStatus, setThumbStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
+  const [imageMode, setImageMode] = useState<'upload' | 'url'>('upload');
+  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied'>('idle');
+  const objectUrlRef = useRef<string | null>(null);
 
-  const [eventData, setEventData] = useState<CreateEventData>({
-    industryCategory: '',
-    eventTitle: '',
-    eventDescription: '',
-    isFreeEvent: false,
-    ticketPriceKES: 0,
-    ticketCapacity: 100,
-    dateTimeLocal: '',
-    venueLocation: '',
-    imageUrl: '',
-  });
+  const [eventData, setEventData] = useState<CreateEventData>(createInitialEventData);
 
   useEffect(() => {
     const url = eventData.imageUrl.trim();
@@ -96,8 +109,16 @@ export default function CreateEventWizard() {
       setThumbStatus('idle');
       return;
     }
-    setThumbStatus(isValidHttpUrl(url) ? 'valid' : 'invalid');
+    setThumbStatus(isValidImageSource(url) ? 'valid' : 'invalid');
   }, [eventData.imageUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+    };
+  }, []);
 
   const currentTrackerStep = useMemo(() => (step === 1 ? 1 : 3), [step]);
 
@@ -119,11 +140,39 @@ export default function CreateEventWizard() {
     }
     if (!data.dateTimeLocal.trim()) next.dateTimeLocal = 'Please choose an event date & time.';
     if (!data.venueLocation.trim()) next.venueLocation = 'Please enter the event venue/location.';
-    if (!data.imageUrl.trim() || !isValidHttpUrl(data.imageUrl.trim())) {
-      next.imageUrl = 'Please enter a valid image URL (http/https).';
+    if (!data.imageUrl.trim() || !isValidImageSource(data.imageUrl.trim())) {
+      next.imageUrl = 'Please add a cover image or enter a valid image URL.';
     }
 
     return next;
+  };
+
+  const revokeCurrentObjectUrl = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  };
+
+  const handleImageUpload = (file?: File | null) => {
+    if (!file) return;
+
+    revokeCurrentObjectUrl();
+    const previewUrl = URL.createObjectURL(file);
+    objectUrlRef.current = previewUrl;
+
+    setEventData((prev) => ({ ...prev, imageUrl: previewUrl }));
+    setErrors((prev) => ({ ...prev, imageUrl: undefined }));
+  };
+
+  const handleImageUrlChange = (value: string) => {
+    if (value.trim()) {
+      revokeCurrentObjectUrl();
+    }
+    setEventData((prev) => ({ ...prev, imageUrl: value }));
+    if (value.trim()) {
+      setErrors((prev) => ({ ...prev, imageUrl: undefined }));
+    }
   };
 
   const handlePreview = () => {
@@ -131,6 +180,41 @@ export default function CreateEventWizard() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     setStep(2);
+  };
+
+  const resetEventWizard = () => {
+    revokeCurrentObjectUrl();
+    setErrors({});
+    setThumbStatus('idle');
+    setImageMode('upload');
+    setCopyFeedback('idle');
+    setEventData(createInitialEventData());
+    setStep(1);
+  };
+
+  const handleOpenDashboard = () => {
+    setStep(4);
+  };
+
+  const handleDashboardBack = () => {
+    setStep(3);
+  };
+
+  const handleDashboardHome = () => {
+    window.location.assign('/');
+  };
+
+  const handleCopyLink = async () => {
+    const publicLink = 'https://plannitkenya.com/events/dfh';
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(publicLink);
+      }
+      setCopyFeedback('copied');
+      window.setTimeout(() => setCopyFeedback('idle'), 1600);
+    } catch {
+      setCopyFeedback('idle');
+    }
   };
 
   const payload = useMemo(
@@ -151,7 +235,7 @@ export default function CreateEventWizard() {
   const handleConfirm = async () => {
     console.log('Mock POST /events payload:', JSON.stringify(payload, null, 2));
     await new Promise((resolve) => setTimeout(resolve, 600));
-    alert('Event posted successfully!');
+    setStep(3);
   };
 
   const resetThumbToInvalidOnError = () => setThumbStatus('invalid');
@@ -429,16 +513,76 @@ export default function CreateEventWizard() {
                   <div className="space-y-3">
                     <div className="space-y-2">
                       <label className="block text-sm font-bold text-[#1A2B27]">
-                        Image URL Link
+                        Event Cover Image
                       </label>
-                      <input
-                        value={eventData.imageUrl}
-                        onChange={(e) =>
-                          setEventData((prev) => ({ ...prev, imageUrl: e.target.value }))
-                        }
-                        placeholder="Paste a cover image URL (https://...)"
-                        className="block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15 transition-all"
-                      />
+                      <div className="flex rounded-2xl border border-slate-200 bg-slate-100 p-1">
+                        <button
+                          type="button"
+                          onClick={() => setImageMode('upload')}
+                          className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition-all ${
+                            imageMode === 'upload'
+                              ? 'bg-[#0D5C4D] text-white shadow-sm'
+                              : 'text-slate-600 hover:text-[#0D5C4D]'
+                          }`}
+                        >
+                          Upload Photo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setImageMode('url')}
+                          className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition-all ${
+                            imageMode === 'url'
+                              ? 'bg-[#FF7A00] text-white shadow-sm'
+                              : 'text-slate-600 hover:text-[#FF7A00]'
+                          }`}
+                        >
+                          Paste Image URL
+                        </button>
+                      </div>
+
+                      {imageMode === 'upload' ? (
+                        <label
+                          htmlFor="event-image-upload"
+                          className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-all hover:border-[#0D5C4D] hover:bg-[#F5FCFA]"
+                          onDragOver={(event) => event.preventDefault()}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            handleImageUpload(event.dataTransfer.files?.[0]);
+                          }}
+                        >
+                          <input
+                            id="event-image-upload"
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={(event) => handleImageUpload(event.target.files?.[0])}
+                          />
+                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0D5C4D]/10 text-xl text-[#0D5C4D]">
+                            📷
+                          </div>
+                          <p className="mt-4 text-sm font-semibold text-[#1A2B27]">
+                            Tap to upload a photo from your phone or computer
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            JPG, PNG, WEBP, and more • drag and drop ready
+                          </p>
+                          <span className="mt-4 inline-flex items-center rounded-full bg-[#FF7A00] px-3 py-1.5 text-xs font-bold text-white">
+                            Choose image
+                          </span>
+                        </label>
+                      ) : (
+                        <div className="space-y-2">
+                          <input
+                            value={eventData.imageUrl}
+                            onChange={(event) => handleImageUrlChange(event.target.value)}
+                            placeholder="Paste a cover image URL (https://...)"
+                            className="block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15 transition-all"
+                          />
+                          <p className="text-xs text-slate-500">
+                            Use this option if you already have a direct image link ready.
+                          </p>
+                        </div>
+                      )}
                       {errors.imageUrl && (
                         <p className="text-sm text-red-600">{errors.imageUrl}</p>
                       )}
@@ -459,8 +603,7 @@ export default function CreateEventWizard() {
                         )}
                       </div>
                       <p className="text-xs text-slate-500">
-                        Paste a high-resolution banner or hero image. It will be used as the cover in
-                        the live preview.
+                        Your uploaded photo or pasted link will appear here and on the live preview.
                       </p>
                     </div>
                   </div>
@@ -586,6 +729,72 @@ export default function CreateEventWizard() {
               </div>
             </div>
           </div>
+        )}
+
+        {step === 3 && (
+          <div className="flex min-h-[70vh] items-center justify-center px-4 py-10 sm:px-6">
+            <div className="w-full max-w-3xl rounded-[32px] border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/70 sm:p-10">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#0D5C4D]/10 text-4xl text-[#0D5C4D]">
+                ✓
+              </div>
+
+              <div className="mt-6 text-center">
+                <h2 className="text-3xl font-black tracking-tight text-[#1A2B27]">
+                  Your Event is Live across Kenya! 🎉
+                </h2>
+                <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+                  Your listing is now ready to share with attendees, partners, and the wider
+                  community.
+                </p>
+              </div>
+
+              <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                <label className="text-sm font-semibold text-[#1A2B27]">Public event link</label>
+                <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                  <input
+                    readOnly
+                    value="https://plannitkenya.com/events/dfh"
+                    className="flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="rounded-2xl bg-[#FF7A00] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#FF7A00]/25 transition-all hover:-translate-y-0.5 hover:bg-[#E06B00]"
+                  >
+                    {copyFeedback === 'copied' ? 'Copied!' : 'Copy Link'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={handleOpenDashboard}
+                  className="inline-flex items-center justify-center rounded-2xl bg-[#0D5C4D] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#0D5C4D]/25 transition-all hover:-translate-y-0.5 hover:bg-[#0A473B]"
+                >
+                  Check Event Progress →
+                </button>
+                <button
+                  type="button"
+                  onClick={resetEventWizard}
+                  className="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-[#1A2B27] shadow-sm transition-all hover:bg-slate-50"
+                >
+                  Create Another Event
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <OrganizerProgressDashboard
+            eventTitle={eventData.eventTitle || 'dfh'}
+            ticketPriceKES={eventData.isFreeEvent ? 0 : eventData.ticketPriceKES}
+            ticketCapacity={eventData.ticketCapacity}
+            isFreeEvent={eventData.isFreeEvent}
+            onBackToCreate={handleDashboardBack}
+            onGoHome={handleDashboardHome}
+          />
         )}
       </div>
     </section>
