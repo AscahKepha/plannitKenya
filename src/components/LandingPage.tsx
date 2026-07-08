@@ -1,86 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { 
-  Calendar, 
   Layers, 
-  MapPin, 
-  BarChart3, 
-  ArrowRight, 
+  Calendar, 
   CheckCircle2, 
-  Menu, 
-  X, 
   Building2, 
+  Users, 
   GraduationCap, 
   Tv, 
-  Trophy, 
   Heart, 
-  Users 
+  Trophy, 
+  MapPin, 
+  BarChart3, 
+  ArrowRight 
 } from 'lucide-react';
 
-export default function LandingPage() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+interface LandingPageProps {
+  onNavigateToLogin: () => void;
+  onNavigateToSignup: () => void;
+}
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 20) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
+export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#1A2B27] font-sans antialiased selection:bg-[#FF7A00] selection:text-white">
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled 
-          ? 'bg-[#1A2B27]/80 backdrop-blur-md border-b border-white/10 py-4 shadow-lg' 
-          : 'bg-transparent py-6'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-          <div className="flex items-center space-x-2 cursor-pointer group">
-            <span className={`text-2xl font-black tracking-tight transition-colors ${isScrolled ? 'text-white' : 'text-white'}`}>
-              plannit<span className="text-[#FF7A00]">Kenya</span>
-            </span>
-          </div>
 
-          <div className="hidden md:flex items-center space-x-8">
-            <a href="#explore" className="text-white/90 hover:text-[#FF7A00] text-sm font-medium transition-colors duration-200">Explore Events</a>
-            <a href="#how-it-works" className="text-white/90 hover:text-[#FF7A00] text-sm font-medium transition-colors duration-200">How it Works</a>
-            <a href="#why-choose-us" className="text-white/90 hover:text-[#FF7A00] text-sm font-medium transition-colors duration-200">Why Choose Us</a>
-          </div>
-
-          <div className="hidden md:flex items-center space-x-4">
-            <button className="text-white hover:text-[#FF7A00] text-sm font-semibold transition-colors duration-200 px-4 py-2">
-              Log In
-            </button>
-            <button className="bg-[#FF7A00] hover:bg-[#E06B00] text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-all duration-200 transform hover:-translate-y-0.5 shadow-md shadow-[#FF7A00]/20">
-              Register
-            </button>
-          </div>
-
-          <button 
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden text-white focus:outline-none p-1"
-          >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-
-        {isMobileMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 right-0 bg-[#1A2B27] border-b border-white/10 px-6 py-6 space-y-4 flex flex-col shadow-xl animate-fadeIn">
-            <a href="#explore" onClick={() => setIsMobileMenuOpen(false)} className="text-white hover:text-[#FF7A00] text-lg font-medium">Explore Events</a>
-            <a href="#how-it-works" onClick={() => setIsMobileMenuOpen(false)} className="text-white hover:text-[#FF7A00] text-lg font-medium">How it Works</a>
-            <a href="#why-choose-us" onClick={() => setIsMobileMenuOpen(false)} className="text-white hover:text-[#FF7A00] text-lg font-medium">Why Choose Us</a>
-            <div className="h-[1px] bg-white/10 my-2"></div>
-            <button className="text-white hover:text-[#FF7A00] text-left text-lg font-semibold py-2">Log In</button>
-            <button className="bg-[#FF7A00] text-white text-center text-lg font-semibold py-3 rounded-lg w-full">Register</button>
-          </div>
-        )}
-      </nav>
-
+      {/* HERO SECTION */}
       <section className="relative min-h-screen flex items-center justify-start pt-24 overflow-hidden bg-[#1A2B27]">
         <div className="absolute inset-0 z-0">
           <img 
@@ -103,11 +46,14 @@ export default function LandingPage() {
               Great experiences deserve packed spaces. From high-stakes corporate summits in Nairobi to impactful professional workshops across the counties—whether you’re launching an underground music festival, an intimate tech meetup, or a premium industry expo—plannitKenya turns your vision into reality. We bridge the gap between passionate organizers and eager crowds with a seamless, intuitive ticketing ecosystem built for the diverse pulse of modern Kenya.
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <button className="bg-[#FF7A00] hover:bg-[#E06B00] text-white font-bold px-8 py-4 rounded-xl flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-[#FF7A00]/30 group">
+              <a href="#explore" className="bg-[#FF7A00] hover:bg-[#E06B00] text-white font-bold px-8 py-4 rounded-xl flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-[#FF7A00]/30 group">
                 Explore Events
                 <ArrowRight size={18} className="transform transition-transform group-hover:translate-x-1" />
-              </button>
-              <button className="border-2 border-white/30 hover:border-white text-white hover:bg-white/10 font-bold px-8 py-4 rounded-xl flex items-center justify-center transition-all duration-200">
+              </a>
+              <button 
+                onClick={onNavigateToSignup}
+                className="border-2 border-white/30 hover:border-white text-white hover:bg-white/10 font-bold px-8 py-4 rounded-xl flex items-center justify-center transition-all duration-200"
+              >
                 Create an Event
               </button>
             </div>
@@ -115,6 +61,7 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* HOW IT WORKS SECTION */}
       <section id="how-it-works" className="py-24 bg-[#F8F9FA] border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-3xl mx-auto mb-16">
@@ -155,7 +102,10 @@ export default function LandingPage() {
                   </div>
                 </li>
               </ul>
-              <button className="w-full bg-[#0D5C4D] hover:bg-[#0A473B] text-white font-bold py-3.5 px-6 rounded-xl transition-colors shadow-md shadow-[#0D5C4D]/10">
+              <button 
+                onClick={onNavigateToSignup}
+                className="w-full bg-[#0D5C4D] hover:bg-[#0A473B] text-white font-bold py-3.5 px-6 rounded-xl transition-colors shadow-md shadow-[#0D5C4D]/10"
+              >
                 Create Event
               </button>
             </div>
@@ -188,14 +138,18 @@ export default function LandingPage() {
                   </div>
                 </li>
               </ul>
-              <button className="w-full bg-white hover:bg-gray-50 text-[#1A2B27] font-bold py-3.5 px-6 rounded-xl border-2 border-gray-200 transition-colors">
+              <a 
+                href="#explore"
+                className="block text-center w-full bg-white hover:bg-gray-50 text-[#1A2B27] font-bold py-3.5 px-6 rounded-xl border-2 border-gray-200 transition-colors"
+              >
                 Book Events
-              </button>
+              </a>
             </div>
           </div>
         </div>
       </section>
 
+      {/* BENTO GRID EXPLORE SECTION */}
       <section id="explore" className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-16">
@@ -227,7 +181,7 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="md:col-span-2 relative rounded-2xl overflow-hidden group shadow-sm">
-              <img src="https:// images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=800" alt="Entertainment" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=800" alt="Entertainment" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
                 <div className="flex items-center gap-2 text-white/90 mb-1"><Tv size={16} /> <span className="text-xs uppercase tracking-wider font-semibold">Entertainment</span></div>
                 <h3 className="text-xl font-bold text-white">Music Festivals & Concerts</h3>
@@ -251,6 +205,7 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ADVANTAGES SECTION */}
       <section id="why-choose-us" className="py-24 bg-[#F8F9FA]">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-3xl mx-auto mb-16">
@@ -292,6 +247,7 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* FOOTER */}
       <footer className="bg-[#1A2B27] text-white/80 pt-16 pb-12 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-5 gap-12 mb-12">
           <div className="md:col-span-2 space-y-4">
@@ -299,7 +255,7 @@ export default function LandingPage() {
               plannit<span className="text-[#FF7A00]">Kenya</span>
             </span>
             <p className="text-white/60 text-sm leading-relaxed max-w-sm">
-              We empower local event engineers with robust data architectural infrastructures to sync venues, optimize inventory control layouts, and distribute secure ticketing frameworks nationwide.
+              We empower local event event engineering teams with robust metrics architectures to sync venues, optimize layouts, and distribute secure ticketing frameworks.
             </p>
           </div>
           <div>
@@ -321,10 +277,16 @@ export default function LandingPage() {
           <div>
             <h4 className="text-white font-bold text-sm tracking-wider uppercase mb-4">Quick Entry</h4>
             <div className="flex flex-col gap-3">
-              <button className="w-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold py-2.5 px-4 rounded-lg border border-white/10 transition-colors">
+              <button 
+                onClick={onNavigateToLogin}
+                className="w-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold py-2.5 px-4 rounded-lg border border-white/10 transition-colors"
+              >
                 Log In
               </button>
-              <button className="w-full bg-[#FF7A00] hover:bg-[#E06B00] text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-colors">
+              <button 
+                onClick={onNavigateToSignup}
+                className="w-full bg-[#FF7A00] hover:bg-[#E06B00] text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-colors"
+              >
                 Register System Pass
               </button>
             </div>
