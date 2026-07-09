@@ -48,6 +48,19 @@ export default function EventDetailsPage() {
   const event = useMemo(() => events.find((item) => item.id === eventId), [eventId]);
 
   const [ticketCount, setTicketCount] = useState<number>(1);
+  // Multi-tier selection state (tierId -> count)
+  const eventTiers = (event as any).tiers as
+    | undefined
+    | Array<{ id: string; label: string; priceKES: number; qty: number; description?: string; isFree?: boolean }>;
+
+  const [selectedCounts, setSelectedCounts] = useState<Record<string, number>>(() => {
+    if (eventTiers && eventTiers.length > 0) {
+      // default: 1 ticket on first available tier with qty>0
+      const first = eventTiers.find((t) => t.qty > 0) || eventTiers[0];
+      return { [first.id]: 1 };
+    }
+    return {};
+  });
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState<boolean>(false);
   const [isPaymentSuccess, setIsPaymentSuccess] = useState<boolean>(false);
   const [showDigitalTicket, setShowDigitalTicket] = useState<boolean>(false);
@@ -85,10 +98,23 @@ export default function EventDetailsPage() {
     );
   }
 
-  const eventPrice = categoryPriceMap[event.category] ?? 2500;
-  const freeBonus = Math.floor(ticketCount / 10);
-  const totalTickets = ticketCount + freeBonus;
-  const totalPrice = ticketCount * eventPrice;
+  // compute totals from tiers when available
+  let eventPrice = categoryPriceMap[event.category] ?? 2500;
+  let freeBonus = 0;
+  let totalTickets = ticketCount;
+  let totalPrice = ticketCount * eventPrice;
+
+  if (eventTiers && eventTiers.length > 0) {
+    totalTickets = 0;
+    totalPrice = 0;
+    freeBonus = 0;
+    Object.entries(selectedCounts).forEach(([tierId, cnt]) => {
+      const tier = eventTiers.find((t) => t.id === tierId);
+      if (!tier) return;
+      totalTickets += cnt;
+      totalPrice += (tier.isFree ? 0 : tier.priceKES) * cnt;
+    });
+  }
   const formattedDate = new Date(event.date).toLocaleString('en-KE', {
     weekday: 'long',
     day: 'numeric',
@@ -234,47 +260,112 @@ export default function EventDetailsPage() {
               <h2 className="text-2xl font-extrabold text-[#1A2B27]">Buy Tickets</h2>
               <p className="mt-2 text-sm text-gray-600">Choose your ticket quantity and checkout securely.</p>
 
-              <div className="mt-6 flex items-center justify-between rounded-xl border border-gray-200 p-3">
-                <button
-                  type="button"
-                  onClick={() => setTicketCount((count) => Math.max(1, count - 1))}
-                  className="rounded-lg border border-gray-200 p-2 text-[#1A2B27] hover:bg-gray-50"
-                  aria-label="Decrease ticket count"
-                >
-                  <Minus size={16} />
-                </button>
-                <span className="text-2xl font-bold text-[#1A2B27]">{ticketCount}</span>
-                <button
-                  type="button"
-                  onClick={() => setTicketCount((count) => count + 1)}
-                  className="rounded-lg border border-gray-200 p-2 text-[#1A2B27] hover:bg-gray-50"
-                  aria-label="Increase ticket count"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
+              {eventTiers && eventTiers.length > 0 ? (
+                <div>
+                  <div className="mt-4 space-y-3">
+                    {eventTiers.filter((t) => t.qty > 0 || t.isFree).map((t) => {
+                      const count = selectedCounts[t.id] || 0;
+                      return (
+                        <div key={t.id} className="flex items-center justify-between rounded-xl border border-gray-200 p-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center justify-between">
+                              <div className="text-sm font-bold text-[#1A2B27]">{t.label}</div>
+                              <div className="text-sm font-semibold text-[#0D5C4D]">{t.isFree ? 'FREE' : `KES ${t.priceKES.toLocaleString()}`}</div>
+                            </div>
+                            <div className="mt-1 text-xs text-slate-500">{t.description}</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCounts((prev) => ({ ...prev, [t.id]: Math.max(0, (prev[t.id] || 0) - 1) }));
+                              }}
+                              className="rounded-lg border border-gray-200 p-2 text-[#1A2B27] hover:bg-gray-50"
+                              aria-label={`Decrease ${t.label} count`}
+                            >
+                              <Minus size={14} />
+                            </button>
+                            <div className="w-8 text-center font-semibold">{count}</div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCounts((prev) => {
+                                  const current = prev[t.id] || 0;
+                                  const nextCount = Math.min(t.qty, current + 1);
+                                  return { ...prev, [t.id]: nextCount };
+                                });
+                              }}
+                              className="rounded-lg border border-gray-200 p-2 text-[#1A2B27] hover:bg-gray-50"
+                              aria-label={`Increase ${t.label} count`}
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-              <div className="mt-6 rounded-xl bg-slate-50 p-4">
-                <p className="text-sm text-gray-700">
-                  Selected: <span className="font-bold">{ticketCount}</span> | Free Bonus:{' '}
-                  <span className="font-bold">{freeBonus}</span> | Total Tickets:{' '}
-                  <span className="font-bold">{totalTickets}</span>
-                </p>
-                <p className="mt-3 text-sm text-gray-700">
-                  Price per ticket: <span className="font-bold">KES {eventPrice.toLocaleString()}</span>
-                </p>
-                <p className="mt-2 text-xl font-extrabold text-[#1A2B27]">
-                  Total: KES {totalPrice.toLocaleString()}
-                </p>
-              </div>
+                  <div className="mt-6 rounded-xl bg-slate-50 p-4">
+                    <p className="text-sm text-gray-700">
+                      Selected: <span className="font-bold">{totalTickets}</span>
+                    </p>
+                    <p className="mt-3 text-sm text-gray-700">Total Price: <span className="font-bold">KES {totalPrice.toLocaleString()}</span></p>
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => setIsPaymentModalOpen(true)}
-                className="mt-6 w-full rounded-xl bg-[#FF7A00] px-5 py-3 font-bold text-white transition-colors hover:bg-[#E06B00]"
-              >
-                Pay Now
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPaymentModalOpen(true)}
+                    className="mt-6 w-full rounded-xl bg-[#FF7A00] px-5 py-3 font-bold text-white transition-colors hover:bg-[#E06B00]"
+                  >
+                    Pay Now
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="mt-6 flex items-center justify-between rounded-xl border border-gray-200 p-3">
+                    <button
+                      type="button"
+                      onClick={() => setTicketCount((count) => Math.max(1, count - 1))}
+                      className="rounded-lg border border-gray-200 p-2 text-[#1A2B27] hover:bg-gray-50"
+                      aria-label="Decrease ticket count"
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <span className="text-2xl font-bold text-[#1A2B27]">{ticketCount}</span>
+                    <button
+                      type="button"
+                      onClick={() => setTicketCount((count) => count + 1)}
+                      className="rounded-lg border border-gray-200 p-2 text-[#1A2B27] hover:bg-gray-50"
+                      aria-label="Increase ticket count"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  <div className="mt-6 rounded-xl bg-slate-50 p-4">
+                    <p className="text-sm text-gray-700">
+                      Selected: <span className="font-bold">{ticketCount}</span> | Free Bonus:{' '}
+                      <span className="font-bold">{freeBonus}</span> | Total Tickets:{' '}
+                      <span className="font-bold">{totalTickets}</span>
+                    </p>
+                    <p className="mt-3 text-sm text-gray-700">
+                      Price per ticket: <span className="font-bold">KES {eventPrice.toLocaleString()}</span>
+                    </p>
+                    <p className="mt-2 text-xl font-extrabold text-[#1A2B27]">
+                      Total: KES {totalPrice.toLocaleString()}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsPaymentModalOpen(true)}
+                    className="mt-6 w-full rounded-xl bg-[#FF7A00] px-5 py-3 font-bold text-white transition-colors hover:bg-[#E06B00]"
+                  >
+                    Pay Now
+                  </button>
+                </>
+              )}
             </aside>
           </div>
         ) : (

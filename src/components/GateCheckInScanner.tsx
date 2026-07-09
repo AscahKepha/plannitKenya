@@ -61,7 +61,11 @@ function playSuccessChime() {
   }
 }
 
-export default function GateCheckInScanner() {
+interface GateCheckInScannerProps {
+  onClose?: () => void;
+}
+
+export default function GateCheckInScanner({ onClose }: GateCheckInScannerProps) {
   const [scanInput, setScanInput] = useState<string>('');
   const [scannerState, setScannerState] = useState<ScannerState>('idle');
   const [checkedInAtIso, setCheckedInAtIso] = useState<string | null>(null);
@@ -162,6 +166,19 @@ export default function GateCheckInScanner() {
 
   return (
     <section className="min-h-screen bg-slate-950 px-4 py-10">
+      {/* top bar with optional close/back for embedded dev testing */}
+      {onClose && (
+        <div className="mx-auto max-w-5xl mb-6 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-2 rounded-lg bg-white/6 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 transition-all"
+          >
+            ← Back to Dashboard
+          </button>
+          <div className="text-sm text-slate-300">Gate Terminal (dev view)</div>
+        </div>
+      )}
       <div className="mx-auto max-w-5xl">
         <div className="mb-6">
           <h1 className="text-2xl font-black text-white">GateCheckInScanner</h1>

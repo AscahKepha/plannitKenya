@@ -17,8 +17,15 @@ export interface CreateEventData {
   eventTitle: string;
   eventDescription: string;
   isFreeEvent: boolean;
-  ticketPriceKES: number;
-  ticketCapacity: number;
+  // Multi-tier ticketing
+  tiers: Array<{
+    id: string;
+    label: string;
+    priceKES: number;
+    qty: number;
+    description: string;
+    isFree?: boolean;
+  }>;
   dateTimeLocal: string;
   venueLocation: string;
   imageUrl: string;
@@ -52,8 +59,11 @@ const createInitialEventData = (): CreateEventData => ({
   eventTitle: '',
   eventDescription: '',
   isFreeEvent: false,
-  ticketPriceKES: 0,
-  ticketCapacity: 100,
+  tiers: [
+    { id: 'regular', label: 'Regular', priceKES: 1000, qty: 100, description: 'Standard admission', isFree: false },
+    { id: 'vip', label: 'VIP', priceKES: 2500, qty: 0, description: 'Includes front-row seating and a complimentary welcome drink', isFree: false },
+    { id: 'vvip', label: 'VVIP', priceKES: 5000, qty: 0, description: 'Backstage access, exclusive lounge, and dinner with the speakers', isFree: false },
+  ],
   dateTimeLocal: '',
   venueLocation: '',
   imageUrl: '',
@@ -130,14 +140,20 @@ export default function CreateEventWizard() {
     if (!data.eventDescription.trim() || data.eventDescription.trim().length < 20) {
       next.eventDescription = 'Please add a fuller event description (at least 20 characters).';
     }
-    if (!data.isFreeEvent) {
-      if (!Number.isFinite(data.ticketPriceKES) || data.ticketPriceKES < 0) {
-        next.ticketPriceKES = 'Ticket price must be 0 or greater.';
+    // Validate tiers: at least one tier with qty > 0
+    const hasActiveTier = data.tiers.some((t) => Number.isFinite(t.qty) && t.qty > 0);
+    if (!hasActiveTier) {
+      next.ticketCapacity = 'Please configure at least one ticket tier with quantity.';
+    }
+    // Validate each tier prices
+    data.tiers.forEach((t, idx) => {
+      if (!t.isFree && (!Number.isFinite(t.priceKES) || t.priceKES < 0)) {
+        next.ticketPriceKES = `Tier ${t.label} price must be 0 or greater.`;
       }
-    }
-    if (!Number.isFinite(data.ticketCapacity) || data.ticketCapacity <= 0) {
-      next.ticketCapacity = 'Total ticket capacity must be at least 1.';
-    }
+      if (!Number.isFinite(t.qty) || t.qty < 0) {
+        next.ticketCapacity = `Tier ${t.label} quantity must be 0 or greater.`;
+      }
+    });
     if (!data.dateTimeLocal.trim()) next.dateTimeLocal = 'Please choose an event date & time.';
     if (!data.venueLocation.trim()) next.venueLocation = 'Please enter the event venue/location.';
     if (!data.imageUrl.trim() || !isValidImageSource(data.imageUrl.trim())) {
@@ -223,8 +239,8 @@ export default function CreateEventWizard() {
       eventTitle: eventData.eventTitle,
       eventDescription: eventData.eventDescription,
       isFreeEvent: eventData.isFreeEvent,
-      ticketPriceKES: eventData.isFreeEvent ? 0 : eventData.ticketPriceKES,
-      ticketCapacity: eventData.ticketCapacity,
+      tiers: eventData.tiers,
+      ticketCapacity: eventData.tiers.reduce((s, t) => s + (Number.isFinite(t.qty) ? t.qty : 0), 0),
       eventDateTime: eventData.dateTimeLocal,
       venueLocation: eventData.venueLocation,
       imageUrl: eventData.imageUrl,
@@ -402,77 +418,86 @@ export default function CreateEventWizard() {
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <label className="block text-sm font-bold text-[#1A2B27]">
-                          Ticket Price (KES)
-                        </label>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Set admission price per ticket, or mark as free.
-                        </p>
-                      </div>
-                      <label className="flex cursor-pointer items-center gap-3 select-none">
-                        <input
-                          type="checkbox"
-                          className="h-5 w-5 accent-[#FF7A00]"
-                          checked={eventData.isFreeEvent}
-                          onChange={(e) => {
-                            const isFree = e.target.checked;
-                            setEventData((prev) => ({
-                              ...prev,
-                              isFreeEvent: isFree,
-                              ticketPriceKES: isFree ? 0 : prev.ticketPriceKES,
-                            }));
-                          }}
-                        />
-                        <span className="text-sm font-semibold text-[#1A2B27]">
-                          This is a Free Event
-                        </span>
-                      </label>
-                    </div>
-                    <div className="mt-4">
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        value={eventData.ticketPriceKES}
-                        disabled={eventData.isFreeEvent}
-                        onChange={(e) =>
-                          setEventData((prev) => ({
-                            ...prev,
-                            ticketPriceKES: Number(e.target.value),
-                          }))
-                        }
-                        className={[
-                          'block w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all',
-                          eventData.isFreeEvent
-                            ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
-                            : 'border-slate-200 bg-white text-[#1A2B27] focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15',
-                        ].join(' ')}
-                      />
-                      {errors.ticketPriceKES && !eventData.isFreeEvent && (
-                        <p className="mt-2 text-sm text-red-600">{errors.ticketPriceKES}</p>
-                      )}
-                    </div>
-                  </div>
+                    <h3 className="text-sm font-bold text-[#1A2B27]">Ticket Tiers</h3>
+                    <p className="mt-1 text-xs text-slate-500">Configure pricing, quantities and perks for each tier.</p>
 
-                  <div className="space-y-2">
-                    <label className="block text-sm font-bold text-[#1A2B27]">
-                      Total Ticket Capacity
-                    </label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      value={eventData.ticketCapacity}
-                      onChange={(e) =>
-                        setEventData((prev) => ({
-                          ...prev,
-                          ticketCapacity: Number(e.target.value),
-                        }))
-                      }
-                      className="block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15 transition-all"
-                    />
+                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                      {eventData.tiers.map((tier, idx) => (
+                        <div key={tier.id} className="rounded-2xl border border-slate-200 bg-white p-4 transition-all duration-300">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-sm font-semibold text-[#1A2B27]">{tier.label}</h4>
+                            <label className="flex items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={!!tier.isFree}
+                                onChange={(e) => {
+                                  const isFree = e.target.checked;
+                                  setEventData((prev) => {
+                                    const next = { ...prev };
+                                    next.tiers = next.tiers.map((t) => (t.id === tier.id ? { ...t, isFree, priceKES: isFree ? 0 : t.priceKES } : t));
+                                    return next;
+                                  });
+                                }}
+                                className="h-4 w-4 accent-[#FF7A00]"
+                              />
+                              <span className="text-slate-600">Free</span>
+                            </label>
+                          </div>
+
+                          <label className="mt-3 block text-xs font-medium text-slate-700">Price (KES)</label>
+                          <input
+                            type="number"
+                            value={tier.priceKES}
+                            disabled={!!tier.isFree}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setEventData((prev) => {
+                                const next = { ...prev };
+                                next.tiers = next.tiers.map((t) => (t.id === tier.id ? { ...t, priceKES: Number.isFinite(v) ? v : 0 } : t));
+                                return next;
+                              });
+                            }}
+                            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none"
+                          />
+
+                          <label className="mt-3 block text-xs font-medium text-slate-700">Total Quantity Allocated</label>
+                          <input
+                            type="number"
+                            value={tier.qty}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setEventData((prev) => {
+                                const next = { ...prev };
+                                next.tiers = next.tiers.map((t) => (t.id === tier.id ? { ...t, qty: Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0 } : t));
+                                return next;
+                              });
+                            }}
+                            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none"
+                          />
+
+                          <label className="mt-3 block text-xs font-medium text-slate-700">Tier Perks / Description</label>
+                          <input
+                            value={tier.description}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setEventData((prev) => {
+                                const next = { ...prev };
+                                next.tiers = next.tiers.map((t) => (t.id === tier.id ? { ...t, description: v } : t));
+                                return next;
+                              });
+                            }}
+                            placeholder={`e.g. ${tier.label === 'VIP' ? 'Includes front-row seating and a complimentary welcome drink' : tier.label === 'VVIP' ? 'Backstage access, exclusive lounge, and dinner with the speakers' : 'Standard admission'}`}
+                            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {errors.ticketPriceKES && (
+                      <p className="mt-3 text-sm text-red-600">{errors.ticketPriceKES}</p>
+                    )}
                     {errors.ticketCapacity && (
-                      <p className="text-sm text-red-600">{errors.ticketCapacity}</p>
+                      <p className="mt-2 text-sm text-red-600">{errors.ticketCapacity}</p>
                     )}
                   </div>
 
@@ -681,22 +706,23 @@ export default function CreateEventWizard() {
                           {eventData.venueLocation || 'To be announced'}
                         </dd>
                       </div>
-                      <div className="flex items-start justify-between gap-4">
-                        <dt className="text-slate-500">Admission</dt>
-                        <dd className="text-right font-semibold text-[#0D5C4D]">
-                          {eventData.isFreeEvent
-                            ? 'FREE'
-                            : eventData.ticketPriceKES > 0
-                              ? `Price: ${formatKES(eventData.ticketPriceKES)} KES`
-                              : 'Price to be announced'}
-                        </dd>
-                      </div>
-                      <div className="flex items-start justify-between gap-4">
-                        <dt className="text-slate-500">Capacity</dt>
-                        <dd className="text-right text-slate-700">
-                          {eventData.ticketCapacity > 0
-                            ? `${eventData.ticketCapacity.toLocaleString('en-KE')} tickets`
-                            : 'Capacity not set'}
+                      <div className="mt-3 space-y-3">
+                        <dt className="text-slate-500">Available Tiers</dt>
+                        <dd>
+                          <div className="mt-2 space-y-2">
+                            {eventData.tiers.filter((t) => t.qty > 0 && (!t.isFree ? true : true)).map((t) => (
+                              <div key={t.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-white p-3">
+                                <div>
+                                  <div className="text-sm font-semibold text-[#1A2B27]">{t.label}</div>
+                                  <div className="text-xs text-slate-500">{t.description}</div>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm font-bold text-[#0D5C4D]">{t.isFree ? 'FREE' : `KES ${formatKES(t.priceKES)}`}</div>
+                                  <div className="text-xs text-slate-500">{t.qty.toLocaleString('en-KE')} available</div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </dd>
                       </div>
                     </dl>
@@ -789,8 +815,9 @@ export default function CreateEventWizard() {
         {step === 4 && (
           <OrganizerProgressDashboard
             eventTitle={eventData.eventTitle || 'dfh'}
-            ticketPriceKES={eventData.isFreeEvent ? 0 : eventData.ticketPriceKES}
-            ticketCapacity={eventData.ticketCapacity}
+            ticketPriceKES={eventData.isFreeEvent ? 0 : eventData.tiers?.[0]?.priceKES ?? 0}
+            ticketCapacity={eventData.tiers.reduce((s, t) => s + (Number.isFinite(t.qty) ? t.qty : 0), 0)}
+            tiers={eventData.tiers}
             isFreeEvent={eventData.isFreeEvent}
             onBackToCreate={handleDashboardBack}
             onGoHome={handleDashboardHome}

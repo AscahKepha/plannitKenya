@@ -9,6 +9,10 @@ import EventDetailsPage from './components/EventDetailsPage';
 import CreateEventWizard from './components/CreateEventWizard';
 import ExplorerPage from './components/ExplorerPage';
 import GateCheckInScanner from './components/GateCheckInScanner';
+import RoleBasedDashboard from './components/RoleBasedDashboard';
+import MemberDashboard from './components/MemberDashboard';
+import AdminDashboard from './components/AdminDashboard';
+import ProfilePage from './components/ProfilePage';
 
 type CurrentView = 'home' | 'login' | 'signup';
 type NavSection = 'explore' | 'how-it-works' | 'why-choose-us';
@@ -19,6 +23,7 @@ function App() {
   const [view, setView] = useState<CurrentView>('home');
   const [pendingScroll, setPendingScroll] = useState<NavSection | null>(null);
   const hideNavbar = location.pathname.startsWith('/organizer/');
+  const [showGateScanner, setShowGateScanner] = useState(false);
 
   const handleLogin = () => {
     setView('login');
@@ -83,7 +88,10 @@ function App() {
       )}
 
       <main className="flex-1">
-        <Routes>
+        {showGateScanner ? (
+          <GateCheckInScanner onClose={() => setShowGateScanner(false)} />
+        ) : (
+          <Routes>
           <Route
             path="/"
             element={
@@ -120,13 +128,27 @@ function App() {
             element={<EventDetailsPage />}
           />
           <Route path="/create-event" element={<CreateEventWizard />} />
+          <Route path="/dashboard" element={<MemberDashboard />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route
             path="/organizer/gate-checkin"
             element={<GateCheckInScanner />}
           />
           <Route path="/scan" element={<GateCheckInScanner />} />
-        </Routes>
+          </Routes>
+        )}
       </main>
+
+      {/* Dev-only floating action button to swap into gate scanner view */}
+      {typeof import.meta !== 'undefined' && (import.meta as any).env && (import.meta as any).env.DEV && (
+        <button
+          onClick={() => setShowGateScanner(true)}
+          className="fixed right-4 bottom-6 z-50 inline-flex items-center gap-3 rounded-2xl bg-[#0D5C4D] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#0D5C4D]/30 transition-all hover:scale-105"
+        >
+          🧪 Gate Terminal View
+        </button>
+      )}
     </div>
   );
 }
