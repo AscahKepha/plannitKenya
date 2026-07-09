@@ -24,6 +24,7 @@ export default function Navbar({
   onNavigateToSection,
   variant = 'hero',
 }: NavbarProps) {
+  const isDev = typeof import.meta !== 'undefined' && !!(import.meta as any).env && (import.meta as any).env.DEV;
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -93,6 +94,14 @@ export default function Navbar({
         </div>
 
         <div className="hidden md:flex items-center space-x-4">
+          {isDev && (
+            <button
+              onClick={() => { window.location.href = '/scan'; }}
+              className={navLinkClass}
+            >
+              Scanner
+            </button>
+          )}
           <button onClick={onNavigateToLogin} className={loginBtnClass}>
             Log In
           </button>

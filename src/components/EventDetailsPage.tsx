@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Minus, Plus, X } from 'lucide-react';
 import { events } from '../data/events';
+import DigitalTicketView from './DigitalTicketView';
 
 type PaymentMethod = 'mpesa' | 'card' | 'airtel' | 'bank';
 
@@ -49,6 +50,7 @@ export default function EventDetailsPage() {
   const [ticketCount, setTicketCount] = useState<number>(1);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState<boolean>(false);
   const [isPaymentSuccess, setIsPaymentSuccess] = useState<boolean>(false);
+  const [showDigitalTicket, setShowDigitalTicket] = useState<boolean>(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mpesa');
   const [paymentNotice, setPaymentNotice] = useState<string>('');
   const [mpesaForm, setMpesaForm] = useState<MpesaPaymentForm>({ phoneNumber: '' });
@@ -60,6 +62,10 @@ export default function EventDetailsPage() {
   });
   const [airtelForm, setAirtelForm] = useState<AirtelPaymentForm>({ phoneNumber: '' });
   const [bankForm, setBankForm] = useState<BankTransferForm>({ accountName: '', referenceCode: '' });
+
+  // Multi-channel delivery UI (optional).
+  const [deliveryCountryCode, setDeliveryCountryCode] = useState<string>('+254');
+  const [deliveryPhone, setDeliveryPhone] = useState<string>('');
 
   if (!event) {
     return (
@@ -94,16 +100,120 @@ export default function EventDetailsPage() {
 
   const eventLongDescription = `${event.description} This experience is designed to provide smooth entry, clear scheduling, and a premium attendee flow from arrival to close. Secure your seats early to unlock group value and guarantee access before capacity fills.`;
 
+  const passId = useMemo(() => {
+    const year = new Date(event.date).getFullYear();
+    const countyNorm = (event.county || 'Nairobi').trim().toUpperCase();
+    const venueCode =
+      countyNorm.includes('NAIROBI') ? 'NBO' : countyNorm.replace(/[^A-Z]/g, '').slice(0, 3) || 'KEV';
+    // Deterministic-ish "last digits" so it looks real while remaining stable for a purchase.
+    const seed = `${event.id}|${ticketCount}|${year}`;
+    let h = 0;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    const lastDigits = String(1000 + (h % 9000));
+    return `PASS-ID: PK-${venueCode}-${year}-${lastDigits}`;
+  }, [event.county, event.date, event.id, ticketCount]);
+
+  function escapePdfText(text: string): string {
+    return text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  }
+
+  function buildTicketPdfBytes(lines: string[]): Uint8Array {
+    const encoder = new TextEncoder();
+
+    // Page: Letter (8.5x11in) -> 612x792 points.
+    const header = '%PDF-1.4\n';
+
+    const contentParts: string[] = [];
+    contentParts.push('BT\n');
+    contentParts.push('/F1 20 Tf\n');
+    contentParts.push(`1 0 0 1 72 730 Tm\n(${escapePdfText(lines[0] || '')}) Tj\n`);
+    contentParts.push('/F1 12 Tf\n');
+    let y = 700;
+    for (let i = 1; i < lines.length; i++) {
+      contentParts.push(`1 0 0 1 72 ${y} Tm\n(${escapePdfText(lines[i] || '')}) Tj\n`);
+      y -= 18;
+    }
+    contentParts.push('ET\n');
+
+    const content = contentParts.join('');
+    const contentBytesLen = encoder.encode(content).length;
+
+    const fontObj = `5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`;
+    const contentObj = `4 0 obj\n<< /Length ${contentBytesLen} >>\nstream\n${content}endstream\nendobj\n`;
+    const pageObj = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n`;
+    const pagesObj = `2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n`;
+    const catalogObj = `1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`;
+
+    const objects = [catalogObj, pagesObj, pageObj, contentObj, fontObj];
+    const parts: string[] = [header];
+
+    // Compute byte offsets for xref table.
+    let currentOffset = encoder.encode(header).length;
+    const offsets: number[] = new Array(objects.length + 1).fill(0);
+    offsets[0] = 0;
+
+    for (let i = 0; i < objects.length; i++) {
+      const objStr = objects[i];
+      offsets[i + 1] = currentOffset;
+      parts.push(objStr);
+      currentOffset += encoder.encode(objStr).length;
+    }
+
+    const startxref = currentOffset;
+    const xrefLines: string[] = [];
+    xrefLines.push(`xref\n0 ${objects.length + 1}\n`);
+    xrefLines.push(`0000000000 65535 f \n`);
+    for (let i = 1; i <= objects.length; i++) {
+      const off = offsets[i];
+      xrefLines.push(`${String(off).padStart(10, '0')} 00000 n \n`);
+    }
+    const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${startxref}\n%%EOF\n`;
+
+    parts.push(xrefLines.join(''));
+    parts.push(trailer);
+
+    const pdfStr = parts.join('');
+    return encoder.encode(pdfStr);
+  }
+
+  function downloadTicketPdf() {
+    const venue = event.county;
+    const attendeeName = 'Attendee Name';
+
+    const lines = [
+      passId,
+      `Event: ${event.title}`,
+      `When: ${formattedDate}`,
+      `Venue: ${venue}`,
+      `Attendee: ${attendeeName}`,
+      deliveryPhone ? `Send copy to: ${deliveryCountryCode} ${deliveryPhone}` : 'Send copy to: (not set)',
+    ];
+
+    const bytes = buildTicketPdfBytes(lines);
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safe = passId.replace(/[^a-z0-9]+/gi, '_');
+    a.download = `ticket_${safe}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   const resetPurchaseState = () => {
     setIsPaymentSuccess(false);
     setIsPaymentModalOpen(false);
     setPaymentNotice('');
+    setShowDigitalTicket(false);
   };
 
   const handleConfirmPayment = () => {
     setIsPaymentSuccess(true);
     setIsPaymentModalOpen(false);
     setPaymentNotice('');
+    setShowDigitalTicket(false);
   };
 
   return (
@@ -192,22 +302,66 @@ export default function EventDetailsPage() {
               Your tickets have been dispatched to your email address.
             </p>
 
+            <div className="mt-8 text-left rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-bold text-[#1A2B27]">
+                📲 Receive ticket copy via WhatsApp/SMS
+              </p>
+              <div className="mt-3 flex flex-col sm:flex-row gap-3">
+                <input
+                  type="tel"
+                  value={deliveryCountryCode}
+                  onChange={(e) => setDeliveryCountryCode(e.target.value)}
+                  className="w-full sm:w-[110px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#FF7A00]"
+                  aria-label="Country code"
+                />
+                <input
+                  type="tel"
+                  value={deliveryPhone}
+                  onChange={(e) => setDeliveryPhone(e.target.value)}
+                  placeholder="Phone number"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#FF7A00]"
+                  aria-label="Mobile number"
+                />
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Optional. Leave blank if you only want email delivery.
+              </p>
+            </div>
+
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <button
                 type="button"
-                onClick={() => navigate(`/explore/${event.category}`)}
-                className="rounded-xl border border-gray-300 px-5 py-2.5 font-semibold text-[#1A2B27] hover:bg-gray-50"
+                onClick={downloadTicketPdf}
+                className="rounded-xl border border-gray-300 bg-white px-5 py-2.5 font-semibold text-[#1A2B27] hover:bg-gray-50"
               >
-                Back to Events
+                Download Ticket PDF
               </button>
+
               <button
                 type="button"
-                onClick={resetPurchaseState}
+                onClick={() => {
+                  resetPurchaseState();
+                  navigate('/');
+                }}
+                className="rounded-xl bg-slate-100 border border-slate-200 px-5 py-2.5 font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                Back to Home
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowDigitalTicket(true)}
                 className="rounded-xl bg-[#FF7A00] px-5 py-2.5 font-semibold text-white shadow-lg shadow-[#FF7A00]/40 transition-all hover:bg-[#E06B00] hover:shadow-[#FF7A00]/60"
               >
-                Add More Tickets
+                View Digital Ticket 🎟️
               </button>
             </div>
+
+            {showDigitalTicket && (
+              <div className="mt-8">
+                <DigitalTicketView event={event} attendeeName="Attendee Name" passId={passId} />
+              </div>
+            )}
           </div>
         )}
       </div>

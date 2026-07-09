@@ -8,6 +8,7 @@ import EventCategoryPage from './components/EventCategoryPage';
 import EventDetailsPage from './components/EventDetailsPage';
 import CreateEventWizard from './components/CreateEventWizard';
 import ExplorerPage from './components/ExplorerPage';
+import GateCheckInScanner from './components/GateCheckInScanner';
 
 type CurrentView = 'home' | 'login' | 'signup';
 type NavSection = 'explore' | 'how-it-works' | 'why-choose-us';
@@ -17,6 +18,7 @@ function App() {
   const navigate = useNavigate();
   const [view, setView] = useState<CurrentView>('home');
   const [pendingScroll, setPendingScroll] = useState<NavSection | null>(null);
+  const hideNavbar = location.pathname.startsWith('/organizer/');
 
   const handleLogin = () => {
     setView('login');
@@ -70,13 +72,15 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex flex-col">
-      <Navbar
-        onNavigateToLogin={handleLogin}
-        onNavigateToSignup={handleSignup}
-        onNavigateToHome={handleBackToHome}
-        onNavigateToSection={handleNavigateToSection}
-        variant={location.pathname === '/' && view === 'home' ? 'hero' : view === 'signup' ? 'dark' : 'solid'}
-      />
+      {!hideNavbar && (
+        <Navbar
+          onNavigateToLogin={handleLogin}
+          onNavigateToSignup={handleSignup}
+          onNavigateToHome={handleBackToHome}
+          onNavigateToSection={handleNavigateToSection}
+          variant={location.pathname === '/' && view === 'home' ? 'hero' : view === 'signup' ? 'dark' : 'solid'}
+        />
+      )}
 
       <main className="flex-1">
         <Routes>
@@ -116,6 +120,11 @@ function App() {
             element={<EventDetailsPage />}
           />
           <Route path="/create-event" element={<CreateEventWizard />} />
+          <Route
+            path="/organizer/gate-checkin"
+            element={<GateCheckInScanner />}
+          />
+          <Route path="/scan" element={<GateCheckInScanner />} />
         </Routes>
       </main>
     </div>
