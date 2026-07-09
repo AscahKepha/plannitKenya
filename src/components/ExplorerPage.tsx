@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CalendarDays, MapPin, Sparkles } from 'lucide-react';
 import { events, type EventItem } from '../data/events';
@@ -99,17 +99,57 @@ function getCategoryPrice(category: string): number {
   return priceMap[category] ?? 2500;
 }
 
-function getDateBucket(date: string): 'soonest' | 'weekend' | 'month' | 'later' {
-  const target = new Date(date);
-  const now = new Date();
-  const difference = target.getTime() - now.getTime();
-  const daysUntil = difference / (1000 * 60 * 60 * 24);
+const monthOptions = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
-  if (daysUntil <= 7) return 'weekend';
-  if (target.getMonth() === now.getMonth() && target.getFullYear() === now.getFullYear()) {
-    return 'month';
+type TimeFilterValue = 'all' | 'this-week' | `month-${number}`;
+
+function startOfToday(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+}
+
+function startOfWeek(date: Date, weekStartsOn: 0 | 1 = 1): Date {
+  const day = date.getDay(); // 0 (Sun) - 6 (Sat)
+  const diff = (day - weekStartsOn + 7) % 7;
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - diff, 0, 0, 0, 0);
+}
+
+function matchesTimeFilter(eventDate: string, filter: TimeFilterValue): boolean {
+  const target = new Date(eventDate);
+  if (Number.isNaN(target.getTime())) return false;
+
+  const now = new Date();
+  const today = startOfToday(now);
+  if (target.getTime() < today.getTime()) return false;
+
+  if (filter === 'all') return true;
+
+  if (filter === 'this-week') {
+    const start = startOfWeek(now, 1); // Monday
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    return target.getTime() >= start.getTime() && target.getTime() < end.getTime();
   }
-  return 'later';
+
+  if (filter.startsWith('month-')) {
+    const month = Number(filter.replace('month-', ''));
+    if (!Number.isFinite(month) || month < 0 || month > 11) return false;
+    return target.getMonth() === month;
+  }
+
+  return true;
 }
 
 export default function ExplorerPage({ onBookNow }: ExplorerPageProps) {
@@ -117,7 +157,16 @@ export default function ExplorerPage({ onBookNow }: ExplorerPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndustry, setSelectedIndustry] = useState('all');
   const [selectedCounty, setSelectedCounty] = useState('All Counties');
-  const [dateFilter, setDateFilter] = useState<'soonest' | 'weekend' | 'month'>('soonest');
+  const [timeFilter, setTimeFilter] = useState<TimeFilterValue>('all');
+  const [activeExplore, setActiveExplore] = useState<'location' | 'time' | null>(null);
+  const countySelectRef = useRef<HTMLSelectElement | null>(null);
+  const timeSelectRef = useRef<HTMLSelectElement | null>(null);
+
+  useEffect(() => {
+    if (!activeExplore) return;
+    const handle = window.setTimeout(() => setActiveExplore(null), 1200);
+    return () => window.clearTimeout(handle);
+  }, [activeExplore]);
 
   const filteredEvents = useMemo(() => {
     const lowerSearch = searchTerm.trim().toLowerCase();
@@ -135,15 +184,12 @@ export default function ExplorerPage({ onBookNow }: ExplorerPageProps) {
         const matchCounty =
           selectedCounty === 'All Counties' || event.county === selectedCounty;
 
-        const matchDate =
-          dateFilter === 'soonest' ||
-          getDateBucket(event.date) === dateFilter ||
-          (dateFilter === 'month' && getDateBucket(event.date) === 'month');
+        const matchDate = matchesTimeFilter(event.date, timeFilter);
 
         return matchQuery && matchIndustry && matchCounty && matchDate;
       })
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [dateFilter, searchTerm, selectedCounty, selectedIndustry]);
+  }, [searchTerm, selectedCounty, selectedIndustry, timeFilter]);
 
   return (
     <section className="min-h-screen bg-[#F8F9FA] px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
@@ -163,13 +209,38 @@ export default function ExplorerPage({ onBookNow }: ExplorerPageProps) {
                 moment is just a tap away.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/create-event')}
-              className="inline-flex items-center justify-center rounded-2xl bg-[#FF7A00] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#FF7A00]/25 transition-all hover:-translate-y-0.5 hover:bg-[#E06B00]"
-            >
-              Host an Event
-            </button>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveExplore('location');
+                  countySelectRef.current?.focus();
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0D5C4D]/20 bg-white px-4 py-3 text-sm font-bold text-[#0D5C4D] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0D5C4D]/40 hover:bg-[#0D5C4D]/5"
+              >
+                <MapPin size={16} />
+                Explore by Location
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTimeFilter('this-week');
+                  setActiveExplore('time');
+                  timeSelectRef.current?.focus();
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#FF7A00]/25 bg-white px-4 py-3 text-sm font-bold text-[#FF7A00] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#FF7A00]/45 hover:bg-[#FFF7EF]"
+              >
+                <CalendarDays size={16} />
+                Explore by Time
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/create-event')}
+                className="inline-flex items-center justify-center rounded-2xl bg-[#FF7A00] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#FF7A00]/25 transition-all hover:-translate-y-0.5 hover:bg-[#E06B00]"
+              >
+                Host an Event
+              </button>
+            </div>
           </div>
 
           <div className="mt-8 space-y-4">
@@ -186,9 +257,14 @@ export default function ExplorerPage({ onBookNow }: ExplorerPageProps) {
               <label className="min-w-[220px]">
                 <span className="sr-only">Select county</span>
                 <select
+                  ref={countySelectRef}
                   value={selectedCounty}
                   onChange={(event) => setSelectedCounty(event.target.value)}
-                  className="block w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-4 py-3 text-sm outline-none transition-all focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15"
+                  className={`block w-full rounded-2xl border bg-[#F8F9FA] px-4 py-3 text-sm outline-none transition-all focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15 ${
+                    activeExplore === 'location'
+                      ? 'border-[#0D5C4D]/50 ring-2 ring-[#0D5C4D]/15'
+                      : 'border-slate-200'
+                  }`}
                 >
                   {kenyaCounties.map((county) => (
                     <option key={county} value={county}>
@@ -198,17 +274,24 @@ export default function ExplorerPage({ onBookNow }: ExplorerPageProps) {
                 </select>
               </label>
               <label className="min-w-[220px]">
-                <span className="sr-only">Sort by date</span>
+                <span className="sr-only">Filter by time</span>
                 <select
-                  value={dateFilter}
-                  onChange={(event) =>
-                    setDateFilter(event.target.value as 'soonest' | 'weekend' | 'month')
-                  }
-                  className="block w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-4 py-3 text-sm outline-none transition-all focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15"
+                  ref={timeSelectRef}
+                  value={timeFilter}
+                  onChange={(event) => setTimeFilter(event.target.value as TimeFilterValue)}
+                  className={`block w-full rounded-2xl border bg-[#F8F9FA] px-4 py-3 text-sm outline-none transition-all focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15 ${
+                    activeExplore === 'time'
+                      ? 'border-[#FF7A00]/60 ring-2 ring-[#FF7A00]/15'
+                      : 'border-slate-200'
+                  }`}
                 >
-                  <option value="soonest">Happening Soonest (Default)</option>
-                  <option value="weekend">This Weekend</option>
-                  <option value="month">Later This Month</option>
+                  <option value="all">All upcoming</option>
+                  <option value="this-week">Happening this week</option>
+                  {monthOptions.map((month, index) => (
+                    <option key={month} value={`month-${index}`}>
+                      {month}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
